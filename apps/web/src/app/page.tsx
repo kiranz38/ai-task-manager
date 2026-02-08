@@ -26,7 +26,7 @@ export default function Home() {
         </div>
 
         {/* Right Column - Workspace (50%) */}
-        <div className="flex-1 overflow-y-auto bg-forge-bg">
+        <div className="flex-1 overflow-y-auto bg-forge-bg-subtle">
           <WorkspacePanel />
         </div>
       </div>

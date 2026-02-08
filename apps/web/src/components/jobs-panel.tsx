@@ -51,8 +51,9 @@ export function JobsPanel() {
       setAssigneeName('');
       setShowForm(false);
     },
-    onError: () => {
-      addToast('Failed to create job.', 'error');
+    onError: (err) => {
+      const msg = err instanceof Error ? err.message : 'Failed to create job.';
+      addToast(msg, 'error');
     },
   });
 
@@ -139,7 +140,7 @@ export function JobsPanel() {
           >
             <div className="flex items-center gap-2">
               {/* Assignee Avatar */}
-              <div className="w-7 h-7 rounded-full bg-forge-border flex items-center justify-center shrink-0">
+              <div className="w-7 h-7 rounded-full bg-forge-panel-alt flex items-center justify-center shrink-0">
                 <span className="text-[10px] font-medium text-forge-text-muted">
                   {getInitials(job.assigneeName)}
                 </span>

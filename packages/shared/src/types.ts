@@ -15,6 +15,7 @@ import {
   JobStatusEnum,
   LLMProviderEnum,
   AgentRunStatusEnum,
+  AgentRunModeEnum,
 } from './schemas';
 
 export type Tale = z.infer<typeof TaleSchema>;
@@ -34,6 +35,7 @@ export type AgentRunRequest = z.infer<typeof AgentRunRequestSchema>;
 export type JobStatus = z.infer<typeof JobStatusEnum>;
 export type LLMProvider = z.infer<typeof LLMProviderEnum>;
 export type AgentRunStatus = z.infer<typeof AgentRunStatusEnum>;
+export type AgentRunMode = z.infer<typeof AgentRunModeEnum>;
 
 export interface PlanResult {
   steps: string[];

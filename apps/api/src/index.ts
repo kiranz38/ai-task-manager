@@ -1,6 +1,6 @@
 import { createApp } from './app';
 
-const port = parseInt(process.env.API_PORT || '3001', 10);
+const port = parseInt(process.env.API_PORT || '3002', 10);
 const app = createApp();
 
 app.listen(port, () => {

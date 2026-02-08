@@ -6,6 +6,21 @@ import { incrementPlan, incrementAgent } from '../lib/quota';
 
 export const llmRouter = Router();
 
+function extractJson(raw: string): Record<string, unknown> {
+  try { return JSON.parse(raw); } catch { /* continue */ }
+
+  const fenced = raw.replace(/```(?:json)?\s*/g, '').replace(/```/g, '').trim();
+  try { return JSON.parse(fenced); } catch { /* continue */ }
+
+  const start = raw.indexOf('{');
+  const end = raw.lastIndexOf('}');
+  if (start !== -1 && end > start) {
+    try { return JSON.parse(raw.slice(start, end + 1)); } catch { /* continue */ }
+  }
+
+  throw new Error('No valid JSON found in LLM response');
+}
+
 function extractKey(req: Express.Request & { headers: Record<string, string | string[] | undefined> }, provider: string): string {
   if (provider === 'anthropic') {
     return (req.headers['x-api-key'] as string) || '';
@@ -38,8 +53,8 @@ llmRouter.post('/test', async (req, res) => {
       azureDeployment: parsed.data.azureDeployment,
       azureApiVersion: parsed.data.azureApiVersion,
     });
-    const ok = await adapter.test();
-    res.json({ ok });
+    const result = await adapter.test();
+    res.json(result);
   } catch (e: unknown) {
     res.json({ ok: false, error: e instanceof Error ? e.message : 'Unknown error' });
   }
@@ -104,12 +119,9 @@ Return ONLY a JSON object with this exact structure (no markdown, no code fences
     const raw = await adapter.plan(prompt);
     const tokensEstimate = Math.ceil(prompt.length / 4) + Math.ceil(raw.length / 4);
 
-    // Try to parse JSON from response
     let plan;
     try {
-      // Strip markdown code fences if present
-      const cleaned = raw.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
-      plan = JSON.parse(cleaned);
+      plan = extractJson(raw);
     } catch {
       plan = { steps: [raw], filesLikely: [], acceptanceCriteria: [] };
     }
@@ -196,8 +208,7 @@ Maximum 30 files. Each file max 200KB.`;
 
     let result;
     try {
-      const cleaned = raw.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
-      result = JSON.parse(cleaned);
+      result = extractJson(raw);
     } catch {
       res.status(500).json({
         error: { code: 'PARSE_ERROR', message: 'Failed to parse LLM output as JSON.', details: raw.slice(0, 500) },

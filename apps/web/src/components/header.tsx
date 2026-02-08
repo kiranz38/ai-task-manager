@@ -36,7 +36,6 @@ export function Header() {
     }
   }, []);
 
-  // Listen for storage changes
   useEffect(() => {
     const handler = () => {
       const provider = localStorage.getItem('forge_provider');
@@ -63,55 +62,54 @@ export function Header() {
   }, []);
 
   return (
-    <header className="h-14 flex items-center justify-between px-4 bg-forge-panel border-b border-forge-border shrink-0">
+    <header className="h-14 flex items-center justify-between px-5 bg-forge-header border-b border-forge-header-border shrink-0">
       {/* Left: Logo */}
       <div className="flex items-center gap-3">
         <div className="w-7 h-7 bg-forge-primary rounded flex items-center justify-center">
           <span className="text-white font-bold text-sm">F</span>
         </div>
-        <span className="text-forge-text font-semibold text-lg tracking-tight">Forge</span>
+        <span className="text-forge-header-text font-semibold text-lg tracking-tight">Forge</span>
       </div>
 
       {/* Center: Repo + Environment */}
       <div className="flex items-center gap-4">
         {repoName && (
-          <span className="text-sm text-forge-text-muted font-mono">{repoName}</span>
+          <span className="text-sm text-forge-header-muted font-mono">{repoName}</span>
         )}
-        <span className="status-pill bg-forge-border text-forge-text-muted">Local</span>
+        <span className="inline-flex items-center px-2 py-0.5 text-xs font-medium rounded-full bg-forge-header-border text-forge-header-muted">
+          Local
+        </span>
       </div>
 
       {/* Right: Quota + Status + Buttons */}
       <div className="flex items-center gap-4">
-        {/* Quota */}
         {quota && (
-          <div className="flex items-center gap-3 text-xs text-forge-text-muted">
+          <div className="flex items-center gap-3 text-xs text-forge-header-muted">
             <span>
-              Plans: <span className="text-forge-text">{quota.planLimit - quota.planCount}</span>/{quota.planLimit}
+              Plans: <span className="text-forge-header-text">{quota.planLimit - quota.planCount}</span>/{quota.planLimit}
             </span>
             <span>
-              Runs: <span className="text-forge-text">{quota.agentLimit - quota.agentCount}</span>/{quota.agentLimit}
+              Runs: <span className="text-forge-header-text">{quota.agentLimit - quota.agentCount}</span>/{quota.agentLimit}
             </span>
           </div>
         )}
 
-        {/* Provider status */}
         <div className="flex items-center gap-1.5">
-          <div className={`w-2 h-2 rounded-full ${providerConnected ? 'bg-forge-success' : 'bg-forge-text-dim'}`} />
-          <span className="text-xs text-forge-text-muted">
+          <div className={`w-2 h-2 rounded-full ${providerConnected ? 'bg-forge-success' : 'bg-forge-header-muted'}`} />
+          <span className="text-xs text-forge-header-muted">
             {providerConnected ? 'Connected' : 'Not Connected'}
           </span>
         </div>
 
-        {/* Buttons */}
         <button
           onClick={() => setProviderModalOpen(true)}
-          className="btn-secondary text-xs py-1.5"
+          className="btn-secondary-header"
         >
           Provider Settings
         </button>
         <button
           onClick={() => setGithubModalOpen(true)}
-          className="btn-secondary text-xs py-1.5"
+          className="btn-secondary-header"
         >
           GitHub Settings
         </button>

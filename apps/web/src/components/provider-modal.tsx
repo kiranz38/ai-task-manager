@@ -26,7 +26,7 @@ export function ProviderModal() {
   const [planModel, setPlanModel] = useState('');
   const [executeModel, setExecuteModel] = useState('');
   const [testing, setTesting] = useState(false);
-  const [testResult, setTestResult] = useState<boolean | null>(null);
+  const [testResult, setTestResult] = useState<{ ok: boolean; error?: string } | null>(null);
 
   useEffect(() => {
     if (providerModalOpen) {
@@ -47,32 +47,42 @@ export function ProviderModal() {
     }
   }, [providerModalOpen]);
 
+  // Auto-detect provider from key format
+  const detectedProvider = apiKey.startsWith('sk-ant-') ? 'anthropic' : null;
+  const providerMismatch = detectedProvider && detectedProvider !== provider;
+
   const handleTest = async () => {
     setTesting(true);
     setTestResult(null);
+
+    // Use detected provider if there's a mismatch
+    const effectiveProvider = detectedProvider || provider;
+    if (providerMismatch) {
+      setProvider(effectiveProvider as Provider);
+    }
+
     try {
-      // Temporarily set headers for the test
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (provider === 'anthropic') {
+      if (effectiveProvider === 'anthropic') {
         headers['x-api-key'] = apiKey;
       } else {
         headers['Authorization'] = `Bearer ${apiKey}`;
       }
 
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api'}/llm/test`, {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002/api'}/llm/test`, {
         method: 'POST',
         headers,
         body: JSON.stringify({
-          provider,
-          azureEndpoint: provider === 'azure' ? azureEndpoint : undefined,
-          azureDeployment: provider === 'azure' ? azureDeployment : undefined,
-          azureApiVersion: provider === 'azure' ? azureApiVersion : undefined,
+          provider: effectiveProvider,
+          azureEndpoint: effectiveProvider === 'azure' ? azureEndpoint : undefined,
+          azureDeployment: effectiveProvider === 'azure' ? azureDeployment : undefined,
+          azureApiVersion: effectiveProvider === 'azure' ? azureApiVersion : undefined,
         }),
       });
       const data = await res.json();
-      setTestResult(data.ok === true);
-    } catch {
-      setTestResult(false);
+      setTestResult({ ok: data.ok === true, error: data.error });
+    } catch (e: unknown) {
+      setTestResult({ ok: false, error: e instanceof Error ? e.message : 'Network error' });
     }
     setTesting(false);
   };
@@ -98,8 +108,8 @@ export function ProviderModal() {
   if (!providerModalOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
-      <div className="bg-forge-panel border border-forge-border rounded-lg w-full max-w-md mx-4 shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+      <div className="bg-white border border-forge-border rounded-lg w-full max-w-md mx-4 shadow-xl">
         <div className="p-4 border-b border-forge-border">
           <h2 className="text-base font-semibold text-forge-text">Provider Settings</h2>
         </div>
@@ -129,7 +139,11 @@ export function ProviderModal() {
             <input
               type="password"
               value={apiKey}
-              onChange={(e) => setApiKey(e.target.value)}
+              onChange={(e) => {
+                const key = e.target.value;
+                setApiKey(key);
+                if (key.startsWith('sk-ant-')) setProvider('anthropic');
+              }}
               className="input-field text-sm"
               placeholder={provider === 'anthropic' ? 'sk-ant-...' : 'sk-...'}
             />
@@ -197,8 +211,8 @@ export function ProviderModal() {
 
           {/* Test result */}
           {testResult !== null && (
-            <div className={`text-xs p-2 rounded ${testResult ? 'bg-forge-success/10 text-forge-success' : 'bg-forge-error/10 text-forge-error'}`}>
-              {testResult ? 'Key validated successfully.' : 'Key validation failed. Check your credentials.'}
+            <div className={`text-xs p-2 rounded ${testResult.ok ? 'bg-forge-success/10 text-forge-success' : 'bg-forge-error/10 text-forge-error'}`}>
+              {testResult.ok ? 'Key validated successfully.' : `Validation failed: ${testResult.error || 'Unknown error'}`}
             </div>
           )}
         </div>

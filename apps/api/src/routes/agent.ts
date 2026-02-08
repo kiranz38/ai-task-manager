@@ -17,6 +17,30 @@ import {
 
 export const agentRouter = Router();
 
+function extractJson(raw: string): ExecuteResult {
+  // Try direct parse first
+  try {
+    return JSON.parse(raw);
+  } catch { /* continue */ }
+
+  // Strip markdown code fences
+  const fenced = raw.replace(/```(?:json)?\s*/g, '').replace(/```/g, '').trim();
+  try {
+    return JSON.parse(fenced);
+  } catch { /* continue */ }
+
+  // Find the first { ... } block that looks like our JSON
+  const start = raw.indexOf('{');
+  const end = raw.lastIndexOf('}');
+  if (start !== -1 && end > start) {
+    try {
+      return JSON.parse(raw.slice(start, end + 1));
+    } catch { /* continue */ }
+  }
+
+  throw new Error('No valid JSON object found in LLM response');
+}
+
 function extractKey(req: Express.Request & { headers: Record<string, string | string[] | undefined> }, provider: string): string {
   if (provider === 'anthropic') {
     return (req.headers['x-api-key'] as string) || '';
@@ -95,10 +119,44 @@ agentRouter.post('/jobs/:id/run', async (req, res) => {
     }
 
     // Step 2: Execute LLM
-    logs.push('Calling LLM for code generation...');
+    const mode = parsed.data.mode || 'scaffold';
+    logs.push(`Calling LLM for code generation (${mode} mode)...`);
 
     const planContext = job.planJson ? `\nExisting Plan:\n${job.planJson}\n` : '';
-    const prompt = `You are a senior software engineer implementing changes.
+
+    const scaffoldInstructions = `You are a senior software engineer creating a MINIMAL scaffold/POC.
+
+IMPORTANT: Generate the smallest possible working scaffold. This is a starting point for developers, NOT a complete implementation.
+- Create skeleton files with TODO comments for complex logic
+- Define key interfaces, types, and function signatures with stub implementations
+- Include brief inline comments explaining what needs to be fleshed out
+- Use placeholder/mock data instead of full implementations
+- Keep each file under 50 lines where possible
+- Maximum 5-8 files total
+- Focus on project structure, entry points, and key abstractions
+- Do NOT write full CSS files, complete HTML pages, or detailed implementations
+
+Job Title: ${job.title}
+Job Description: ${job.description}
+${planContext}
+${repoContext ? `Repository file tree:\n${repoContext.slice(0, 40000)}\n` : ''}
+
+Return ONLY a JSON object with this exact structure (no markdown, no code fences):
+{
+  "summary": "Brief summary of scaffold created",
+  "files": [
+    {
+      "path": "path/to/file",
+      "action": "create",
+      "content": "file content here"
+    }
+  ]
+}
+
+action must be one of: "create", "modify", "delete".
+Keep it concise. This scaffold will be extended by developers using their own AI tools.`;
+
+    const fullInstructions = `You are a senior software engineer implementing changes.
 
 Job Title: ${job.title}
 Job Description: ${job.description}
@@ -120,6 +178,8 @@ Return ONLY a JSON object with this exact structure (no markdown, no code fences
 action must be one of: "create", "modify", "delete".
 Maximum 30 files.`;
 
+    const prompt = mode === 'scaffold' ? scaffoldInstructions : fullInstructions;
+
     const adapter = createAdapter({
       provider: parsed.data.provider,
       apiKey,
@@ -129,17 +189,17 @@ Maximum 30 files.`;
       executeModel: parsed.data.executeModel,
     });
 
-    const raw = await adapter.execute(prompt);
+    const raw = await adapter.execute(prompt, mode);
     const tokensEstimate = Math.ceil(prompt.length / 4) + Math.ceil(raw.length / 4);
     logs.push(`LLM response received. Estimated tokens: ${tokensEstimate}`);
 
     // Step 3: Parse result
     let result: ExecuteResult;
     try {
-      const cleaned = raw.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
-      result = JSON.parse(cleaned);
-    } catch {
-      logs.push('Failed to parse LLM output as JSON.');
+      result = extractJson(raw);
+    } catch (parseErr: unknown) {
+      logs.push(`Failed to parse LLM output as JSON: ${parseErr instanceof Error ? parseErr.message : 'unknown'}`);
+      logs.push(`Raw output (first 1000 chars): ${raw.slice(0, 1000)}`);
       db.prepare(
         'UPDATE agent_runs SET status = ?, endedAt = ?, logs = ?, tokensEstimate = ? WHERE id = ?'
       ).run('failed', new Date().toISOString(), logs.join('\n'), tokensEstimate, runId);

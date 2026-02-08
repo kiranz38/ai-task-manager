@@ -34,9 +34,9 @@ describe('Tales', () => {
   it('POST /api/tales creates a tale', async () => {
     const res = await request(app)
       .post('/api/tales')
-      .send({ title: 'Test Tale', description: 'A test tale description' });
+      .send({ title: 'Add user authentication API', description: 'Implement JWT auth endpoints' });
     expect(res.status).toBe(201);
-    expect(res.body.title).toBe('Test Tale');
+    expect(res.body.title).toBe('Add user authentication API');
     expect(res.body.id).toBeDefined();
     taleId = res.body.id;
   });
@@ -55,6 +55,14 @@ describe('Tales', () => {
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe('VALIDATION_ERROR');
   });
+
+  it('POST /api/tales rejects non-software tasks', async () => {
+    const res = await request(app)
+      .post('/api/tales')
+      .send({ title: 'Buy groceries', description: 'Get milk and eggs from the store' });
+    expect(res.status).toBe(422);
+    expect(res.body.error.code).toBe('INVALID_TASK');
+  });
 });
 
 describe('Jobs', () => {
@@ -64,16 +72,16 @@ describe('Jobs', () => {
   beforeAll(async () => {
     const res = await request(app)
       .post('/api/tales')
-      .send({ title: 'Tale for Jobs', description: 'test' });
+      .send({ title: 'Build search feature', description: 'Implement full-text search API' });
     taleId = res.body.id;
   });
 
   it('POST /api/tales/:taleId/jobs creates a job', async () => {
     const res = await request(app)
       .post(`/api/tales/${taleId}/jobs`)
-      .send({ title: 'Test Job', description: 'A test job', assigneeName: 'Dev' });
+      .send({ title: 'Add search endpoint', description: 'Create REST API for search', assigneeName: 'Dev' });
     expect(res.status).toBe(201);
-    expect(res.body.title).toBe('Test Job');
+    expect(res.body.title).toBe('Add search endpoint');
     expect(res.body.status).toBe('todo');
     jobId = res.body.id;
   });

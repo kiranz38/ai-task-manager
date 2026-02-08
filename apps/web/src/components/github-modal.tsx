@@ -39,7 +39,7 @@ export function GitHubModal() {
     setTesting(true);
     setTestResult(null);
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api'}/github/test`, {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002/api'}/github/test`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -70,8 +70,8 @@ export function GitHubModal() {
   if (!githubModalOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
-      <div className="bg-forge-panel border border-forge-border rounded-lg w-full max-w-md mx-4 shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+      <div className="bg-white border border-forge-border rounded-lg w-full max-w-md mx-4 shadow-xl">
         <div className="p-4 border-b border-forge-border">
           <h2 className="text-base font-semibold text-forge-text">GitHub Settings</h2>
         </div>

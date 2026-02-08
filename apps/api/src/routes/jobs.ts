@@ -3,6 +3,7 @@ import { v4 as uuid } from 'uuid';
 import { CreateJobSchema, UpdateJobSchema } from '@forge/shared';
 import { getDb } from '../lib/db';
 import { getQuota } from '../lib/quota';
+import { validateSoftwareTask } from '../lib/task-validator';
 
 export const jobsRouter = Router();
 
@@ -19,6 +20,15 @@ jobsRouter.post('/tales/:taleId/jobs', (req, res) => {
   if (!parsed.success) {
     res.status(400).json({
       error: { code: 'VALIDATION_ERROR', message: 'Invalid input', details: parsed.error.issues },
+    });
+    return;
+  }
+
+  // Validate this is a software engineering task
+  const validationError = validateSoftwareTask(parsed.data.title, parsed.data.description);
+  if (validationError) {
+    res.status(422).json({
+      error: { code: 'INVALID_TASK', message: validationError },
     });
     return;
   }

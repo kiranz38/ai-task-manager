@@ -92,8 +92,11 @@ export const GitHubTestRequestSchema = z.object({
   repoName: z.string().min(1),
 });
 
+export const AgentRunModeEnum = z.enum(['scaffold', 'full']);
+
 export const AgentRunRequestSchema = z.object({
   provider: LLMProviderEnum,
+  mode: AgentRunModeEnum.default('scaffold'),
   repoOwner: z.string().optional(),
   repoName: z.string().optional(),
   baseBranch: z.string().default('main'),

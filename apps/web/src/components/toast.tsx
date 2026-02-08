@@ -3,10 +3,10 @@
 import { useForgeStore } from '@/store';
 
 const TYPE_STYLES = {
-  success: 'bg-forge-success/10 border-forge-success/30 text-forge-success',
-  error: 'bg-forge-error/10 border-forge-error/30 text-forge-error',
-  warning: 'bg-forge-warning/10 border-forge-warning/30 text-forge-warning',
-  info: 'bg-forge-primary/10 border-forge-primary/30 text-forge-primary',
+  success: 'bg-forge-success/5 border-forge-success/20 text-forge-success',
+  error: 'bg-forge-error/5 border-forge-error/20 text-forge-error',
+  warning: 'bg-forge-warning/5 border-forge-warning/20 text-forge-warning',
+  info: 'bg-forge-primary/5 border-forge-primary/20 text-forge-primary',
 };
 
 export function ToastContainer() {
@@ -19,7 +19,7 @@ export function ToastContainer() {
       {toasts.map((toast) => (
         <div
           key={toast.id}
-          className={`border rounded-md px-4 py-3 text-sm shadow-lg max-w-sm ${TYPE_STYLES[toast.type]}`}
+          className={`border rounded-md px-4 py-3 text-sm shadow-md max-w-sm bg-white ${TYPE_STYLES[toast.type]}`}
         >
           <div className="flex items-center justify-between gap-3">
             <span>{toast.message}</span>

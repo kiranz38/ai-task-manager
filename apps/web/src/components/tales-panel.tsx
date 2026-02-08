@@ -32,8 +32,9 @@ export function TalesPanel() {
       setDescription('');
       setShowForm(false);
     },
-    onError: () => {
-      addToast('Failed to create tale.', 'error');
+    onError: (err) => {
+      const msg = err instanceof Error ? err.message : 'Failed to create tale.';
+      addToast(msg, 'error');
     },
   });
 
@@ -101,7 +102,7 @@ export function TalesPanel() {
           >
             <div className="flex items-start justify-between">
               <h3 className="text-sm font-medium text-forge-text truncate flex-1">{tale.title}</h3>
-              <span className="ml-2 text-xs text-forge-text-dim bg-forge-border rounded-full px-1.5 py-0.5 shrink-0">
+              <span className="ml-2 text-xs text-forge-text-dim bg-forge-panel-alt rounded-full px-1.5 py-0.5 shrink-0">
                 {tale.jobCount}
               </span>
             </div>

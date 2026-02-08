@@ -38,7 +38,7 @@ export function DemoBanner() {
   if (!show) return null;
 
   return (
-    <div className="bg-forge-warning/10 border-b border-forge-warning/20 px-4 py-2 text-center text-sm text-forge-warning shrink-0">
+    <div className="bg-forge-warning/5 border-b border-forge-warning/15 px-4 py-2 text-center text-sm text-forge-warning shrink-0">
       Connect your AI provider to enable execution.
     </div>
   );

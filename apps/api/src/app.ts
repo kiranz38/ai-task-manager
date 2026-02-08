@@ -17,8 +17,9 @@ export function createApp(dbPath?: string) {
 
   // Middleware
   app.use(cors({
-    origin: ['http://localhost:3000', 'http://127.0.0.1:3000'],
+    origin: ['http://localhost:3000', 'http://localhost:3003', 'http://127.0.0.1:3000', 'http://127.0.0.1:3003'],
     credentials: true,
+    allowedHeaders: ['Content-Type', 'Authorization', 'x-api-key', 'x-github-token'],
   }));
   app.use(express.json({ limit: '1mb' }));
   app.use(scrubHeaders);

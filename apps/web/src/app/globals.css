@@ -28,31 +28,35 @@
   }
 
   .btn-secondary {
-    @apply px-4 py-2 bg-forge-panel border border-forge-border hover:border-forge-border-light text-forge-text text-sm font-medium rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply px-4 py-2 bg-white border border-forge-border hover:border-forge-border-light hover:bg-forge-bg-subtle text-forge-text text-sm font-medium rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-secondary-header {
+    @apply px-3 py-1.5 bg-forge-header-border/60 border border-forge-header-border hover:bg-forge-header-border text-forge-header-text text-xs font-medium rounded-md transition-colors;
   }
 
   .btn-danger {
-    @apply px-4 py-2 bg-forge-error/10 border border-forge-error/30 hover:bg-forge-error/20 text-forge-error text-sm font-medium rounded-md transition-colors;
+    @apply px-4 py-2 bg-forge-error/5 border border-forge-error/20 hover:bg-forge-error/10 text-forge-error text-sm font-medium rounded-md transition-colors;
   }
 
   .input-field {
-    @apply w-full px-3 py-2 bg-forge-bg border border-forge-border rounded-md text-sm text-forge-text placeholder-forge-text-dim focus:outline-none focus:border-forge-primary transition-colors;
+    @apply w-full px-3 py-2 bg-white border border-forge-border rounded-md text-sm text-forge-text placeholder-forge-text-dim focus:outline-none focus:ring-2 focus:ring-forge-primary/20 focus:border-forge-primary transition-colors;
   }
 
   .select-field {
-    @apply w-full px-3 py-2 bg-forge-bg border border-forge-border rounded-md text-sm text-forge-text focus:outline-none focus:border-forge-primary transition-colors appearance-none cursor-pointer;
+    @apply w-full px-3 py-2 bg-white border border-forge-border rounded-md text-sm text-forge-text focus:outline-none focus:ring-2 focus:ring-forge-primary/20 focus:border-forge-primary transition-colors appearance-none cursor-pointer;
   }
 
   .panel {
-    @apply bg-forge-panel border-r border-forge-border;
+    @apply bg-white border-r border-forge-border;
   }
 
   .card {
-    @apply bg-forge-panel-alt border border-forge-border rounded-md p-3 cursor-pointer hover:border-forge-border-light transition-colors;
+    @apply bg-white border border-forge-border rounded-md p-3 cursor-pointer hover:border-forge-border-light hover:shadow-sm transition-all;
   }
 
   .card-selected {
-    @apply border-forge-primary bg-forge-primary/5;
+    @apply border-forge-primary bg-forge-primary/5 shadow-sm;
   }
 
   .status-pill {
@@ -68,6 +72,6 @@
   }
 
   .skeleton {
-    @apply animate-pulse bg-forge-border rounded;
+    @apply animate-pulse bg-forge-panel-alt rounded;
   }
 }

@@ -291,11 +291,14 @@ function PlanTab({ job }: { job: Job }) {
   );
 }
 
+type RunMode = 'scaffold' | 'full';
+
 function RunsTab({ job }: { job: Job }) {
   const queryClient = useQueryClient();
   const { addToast, setActiveTab } = useForgeStore();
   const [providerReady, setProviderReady] = useState(false);
   const [confirmRun, setConfirmRun] = useState(false);
+  const [runMode, setRunMode] = useState<RunMode>('scaffold');
 
   useEffect(() => {
     const p = localStorage.getItem('forge_provider');
@@ -309,14 +312,20 @@ function RunsTab({ job }: { job: Job }) {
     queryFn: () => api(`/jobs/${job.id}/runs`),
   });
 
+  const { data: quota } = useQuery<Quota>({
+    queryKey: ['quota'],
+    queryFn: () => api('/quota'),
+  });
+
   const runMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (mode: RunMode) => {
       const providerSettings = JSON.parse(localStorage.getItem('forge_provider') || '{}');
       const githubSettings = JSON.parse(localStorage.getItem('forge_github') || '{}');
       return api<{ run: AgentRun }>(`/jobs/${job.id}/run`, {
         method: 'POST',
         body: {
           provider: providerSettings.provider,
+          mode,
           repoOwner: githubSettings.repoOwner || undefined,
           repoName: githubSettings.repoName || undefined,
           baseBranch: githubSettings.baseBranch || 'main',
@@ -347,42 +356,123 @@ function RunsTab({ job }: { job: Job }) {
       if (err instanceof ApiError && err.code === 'QUOTA_EXCEEDED') {
         addToast('Daily agent quota exceeded.', 'warning');
       } else {
-        addToast('Agent run failed.', 'error');
+        const msg = err instanceof Error ? err.message : 'Agent run failed.';
+        addToast(msg, 'error');
       }
     },
   });
+
+  const agentRunsLeft = quota ? quota.agentLimit - quota.agentCount : 0;
 
   return (
     <div className="p-4 space-y-4">
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-semibold text-forge-text">Agent Runs</h3>
-        {!confirmRun ? (
+        {!confirmRun && (
           <button
             onClick={() => setConfirmRun(true)}
             disabled={!providerReady || runMutation.isPending}
             className="btn-primary text-xs py-1.5"
           >
-            Run Agent (Create PR)
+            Run Agent
           </button>
-        ) : (
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-forge-warning">Confirm run?</span>
+        )}
+      </div>
+
+      {/* Run Confirmation Panel */}
+      {confirmRun && (
+        <div className="border border-forge-border rounded-md p-4 space-y-3 bg-forge-bg-subtle">
+          <h4 className="text-sm font-semibold text-forge-text">Choose Generation Mode</h4>
+
+          {/* Mode selection */}
+          <div className="space-y-2">
+            <label
+              className={`flex items-start gap-3 p-3 rounded-md border cursor-pointer transition-colors ${
+                runMode === 'scaffold'
+                  ? 'border-forge-primary bg-forge-primary/5'
+                  : 'border-forge-border hover:border-forge-text-dim'
+              }`}
+              onClick={() => setRunMode('scaffold')}
+            >
+              <input
+                type="radio"
+                name="runMode"
+                value="scaffold"
+                checked={runMode === 'scaffold'}
+                onChange={() => setRunMode('scaffold')}
+                className="mt-0.5"
+              />
+              <div>
+                <div className="text-sm font-medium text-forge-text">Scaffold (Recommended)</div>
+                <div className="text-xs text-forge-text-muted mt-0.5">
+                  Generates a minimal POC with stubs, interfaces, and TODOs. Low token usage (~1-2K tokens).
+                  Perfect as a starting point to extend with Copilot or other AI tools.
+                </div>
+              </div>
+            </label>
+
+            <label
+              className={`flex items-start gap-3 p-3 rounded-md border cursor-pointer transition-colors ${
+                runMode === 'full'
+                  ? 'border-forge-primary bg-forge-primary/5'
+                  : 'border-forge-border hover:border-forge-text-dim'
+              }`}
+              onClick={() => setRunMode('full')}
+            >
+              <input
+                type="radio"
+                name="runMode"
+                value="full"
+                checked={runMode === 'full'}
+                onChange={() => setRunMode('full')}
+                className="mt-0.5"
+              />
+              <div>
+                <div className="text-sm font-medium text-forge-text">Full Implementation</div>
+                <div className="text-xs text-forge-text-muted mt-0.5">
+                  Generates complete code with full file contents. High token usage (~8-16K tokens).
+                  May consume a significant portion of your API quota.
+                </div>
+              </div>
+            </label>
+          </div>
+
+          {/* Token warning for full mode */}
+          {runMode === 'full' && (
+            <div className="flex items-start gap-2 p-2.5 rounded-md bg-amber-50 border border-amber-200">
+              <span className="text-amber-600 text-sm leading-none mt-px">!</span>
+              <div className="text-xs text-amber-800">
+                <strong>High token usage warning:</strong> Full implementation may consume 8,000-16,000+ tokens in a single run.
+                This could use a significant portion of your API credits. Consider starting with Scaffold mode first.
+              </div>
+            </div>
+          )}
+
+          {/* Quota info */}
+          {quota && (
+            <div className="text-xs text-forge-text-dim">
+              Agent runs remaining today: <strong>{agentRunsLeft}</strong> of {quota.agentLimit}
+            </div>
+          )}
+
+          {/* Action buttons */}
+          <div className="flex items-center gap-2 pt-1">
             <button
-              onClick={() => runMutation.mutate()}
+              onClick={() => runMutation.mutate(runMode)}
               disabled={runMutation.isPending}
               className="btn-primary text-xs py-1.5"
             >
-              {runMutation.isPending ? 'Running...' : 'Confirm'}
+              {runMutation.isPending ? 'Running...' : `Run (${runMode === 'scaffold' ? 'Scaffold' : 'Full'})`}
             </button>
             <button
-              onClick={() => setConfirmRun(false)}
+              onClick={() => { setConfirmRun(false); setRunMode('scaffold'); }}
               className="btn-secondary text-xs py-1.5"
             >
               Cancel
             </button>
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       {isLoading && (
         <div className="space-y-2">
@@ -417,7 +507,7 @@ function RunCard({ run }: { run: AgentRun }) {
   return (
     <div className="border border-forge-border rounded-md">
       <div
-        className="p-3 flex items-center justify-between cursor-pointer hover:bg-forge-panel-alt/50"
+        className="p-3 flex items-center justify-between cursor-pointer hover:bg-forge-bg-subtle"
         onClick={() => setExpanded(!expanded)}
       >
         <div className="flex items-center gap-3">
@@ -436,7 +526,7 @@ function RunCard({ run }: { run: AgentRun }) {
 
       {expanded && (
         <div className="border-t border-forge-border p-3">
-          <pre className="text-xs text-forge-text-muted font-mono whitespace-pre-wrap bg-forge-bg rounded p-3 max-h-64 overflow-y-auto">
+          <pre className="text-xs text-forge-text-muted font-mono whitespace-pre-wrap bg-forge-bg-subtle rounded p-3 max-h-64 overflow-y-auto">
             {run.logs || 'No logs available.'}
           </pre>
         </div>
@@ -489,7 +579,7 @@ function PRTab({ job }: { job: Job }) {
           <p className="text-xs text-forge-text-muted">
             No GitHub token configured. Showing generated diff.
           </p>
-          <pre className="text-xs font-mono whitespace-pre-wrap bg-forge-bg border border-forge-border rounded-md p-4 max-h-[500px] overflow-y-auto">
+          <pre className="text-xs font-mono whitespace-pre-wrap bg-forge-bg-subtle border border-forge-border rounded-md p-4 max-h-[500px] overflow-y-auto">
             {latestRun.diff}
           </pre>
         </div>
